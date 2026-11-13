@@ -15,6 +15,7 @@ class Api extends REST_Controller
 		parent::__construct();
 
 		// Load these helper to create JWT tokens
+		$this->config->load('jwt');
 		$this->load->helper(['jwt', 'authorization']);
 
 		if (!AUTHORIZATION::validateApiKey($this->input->get_request_header("x-api-key", ""))) {
@@ -22,14 +23,63 @@ class Api extends REST_Controller
 		}
 	}
 
+	// private function verify_request()
+	// {
+	// 	// Get all the headers
+	// 	$headers = $this->input->request_headers();
+
+	// 	// Extract the token
+	// 	// $auth = explode(" ", $headers['Authorization']);
+	// 	$auth = isset($headers['Authorization']) ? explode(" ", $headers['Authorization']) : [];
+
+	// 	if (empty($auth) || $auth[0] !== "Bearer") {
+	// 		$status = parent::HTTP_UNAUTHORIZED;
+	// 		$response = ['status' => $status, 'msg' => 'Unauthorized Access!'];
+	// 		$this->response($response, $status);
+	// 		exit();
+	// 	}
+	// 	$token = $auth[1];
+
+	// 	// Use try-catch
+	// 	// JWT library throws exception if the token is not valid
+	// 	try {
+	// 		// Validate the token
+	// 		// Successfull validation will return the decoded user data else returns false
+	// 		$data = AUTHORIZATION::validateTimestamp($token);
+	// 		if ($data === false) {
+	// 			$status = parent::HTTP_UNAUTHORIZED;
+	// 			$response = ['status' => $status, 'msg' => 'Invalid token'];
+	// 			$this->response($response, $status);
+	// 			exit();
+	// 		} else {
+	// 			return $data;
+	// 		}
+	// 	} catch (Exception $e) {
+	// 		// Token is invalid
+	// 		// Send the unathorized access message
+	// 		$status = parent::HTTP_UNAUTHORIZED;
+	// 		$response = ['status' => $status, 'msg' => 'Invalid token'];
+	// 		$this->response($response, $status);
+	// 	}
+	// }
+
 	private function verify_request()
 	{
-		// Get all the headers
-		$headers = $this->input->request_headers();
+		// $_SERVER['HTTP_AUTHORIZATION'] lebih reliable dari request_headers() -
+		// apache_request_headers() bisa balikin key lowercase ("authorization")
+		// kalau request-nya lewat HTTP/2, bikin $headers['Authorization'] gak ketemu
+		$authHeader = $_SERVER['HTTP_AUTHORIZATION']
+			?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+			?? null;
 
-		// Extract the token
-		$auth = explode(" ", $headers['Authorization']);
-		if ($auth[0] !== "Bearer") {
+		if ($authHeader === null) {
+			$headers = array_change_key_case($this->input->request_headers(), CASE_UPPER);
+			$authHeader = $headers['AUTHORIZATION'] ?? null;
+		}
+
+		$auth = $authHeader ? explode(" ", $authHeader) : [];
+
+		if (empty($auth) || $auth[0] !== "Bearer") {
 			$status = parent::HTTP_UNAUTHORIZED;
 			$response = ['status' => $status, 'msg' => 'Unauthorized Access!'];
 			$this->response($response, $status);
@@ -37,11 +87,7 @@ class Api extends REST_Controller
 		}
 		$token = $auth[1];
 
-		// Use try-catch
-		// JWT library throws exception if the token is not valid
 		try {
-			// Validate the token
-			// Successfull validation will return the decoded user data else returns false
 			$data = AUTHORIZATION::validateTimestamp($token);
 			if ($data === false) {
 				$status = parent::HTTP_UNAUTHORIZED;
@@ -52,13 +98,12 @@ class Api extends REST_Controller
 				return $data;
 			}
 		} catch (Exception $e) {
-			// Token is invalid
-			// Send the unathorized access message
 			$status = parent::HTTP_UNAUTHORIZED;
 			$response = ['status' => $status, 'msg' => 'Invalid token'];
 			$this->response($response, $status);
 		}
 	}
+
 
 	private function filecheck()
 	{

@@ -75,10 +75,11 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-	'username' => 'Bgradmin',
-	'password' => 'Gr33nBGR2022!#@',
+	'hostname' => '10.66.0.156',
+	'username' => 'root',
+	'password' => 'Gr34t_B84@!@aT%1k@z',
 	'database' => 'catalina',
+        'port'     => '3703',
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,
